@@ -11,6 +11,8 @@
 3. For the fictional Orbit Air example, assume you have checked that credit C-6 belongs to R-101. Choose **Verify link** and confirm. The remaining amount falls to **₹1,490**, and nothing is overdue.
 4. Open **View** for an unpaid claim to inspect the linked movements or save a follow-up draft. Nothing is sent automatically.
 
+Before matching a credit, use [StatementCheck](https://github.com/Leoooo07/StatementCheck) to check the bank file for balance gaps or repeated references. A repeated reference alone does not prove a duplicate refund. [Explore all five finance tools](https://github.com/Leoooo07).
+
 ## Track a return
 
 Choose **Start fresh**, set **Review through** and add a claim. Add each credit as a separate movement. Link it to a claim only after checking the original reference. To correct an association, open the claim and edit the linked credit. A reversed credit should be recorded as a positive `reversal` tied to the same claim.
