@@ -1,0 +1,634 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>RefundTally · Offline INR tools</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#182d30;--paper:#f4f6f3;--teal:#006a5a;--dim:#536b6c;--pale:#d9f2e5;--deep:#073b39;--mint:#b4efd2;--line:#dbe3e0;--rust:#a3330b;--peach:#fff0df}
+.refund{--ink:#212541;--paper:#f4f5fa;--deep:#242549;--teal:#5044aa;--dim:#61637c;--pale:#ebe8ff;--mint:#d6ceff;--line:#dddfea}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 system-ui,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main,.bar{width:min(1160px,94%);margin:auto}
+header{background:white;border-bottom:1px solid var(--line)}
+.bar,.row,.tools,.strip{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.row,.bar{justify-content:space-between}.bar{min-height:70px;padding:10px 0}
+.logo{font-size:21px;letter-spacing:-.8px;display:flex;align-items:center;gap:10px}.logo svg{background:var(--deep);padding:7px;border-radius:11px;color:var(--mint)}
+main{padding:22px 0 46px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3.4vw,36px);line-height:1.2;letter-spacing:-1.3px}
+h2{font-size:18px;letter-spacing:-.35px}h3{font-size:15px}p,small,.sub,summary{color:var(--dim)}small,.sub{font-size:12px}
+.tag,.flag{display:inline-block;font-size:12px;font-weight:650;padding:4px 9px;background:var(--pale);color:var(--teal);border-radius:7px}
+.tag:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:currentColor}
+button,input,select,textarea{font:inherit;color:inherit;border-radius:9px;border:1px solid #c3cecf;background:#fff;min-height:38px;padding:8px 11px;max-width:100%;min-width:0}
+button{font-weight:600;cursor:pointer;line-height:1.25;font-size:13px}
+button:hover{background:var(--pale);border-color:var(--teal)}.primary{background:var(--teal);color:white;border-color:var(--teal)}.primary:hover{background:var(--deep)}
+button:disabled{opacity:.46;cursor:default}.quiet{color:var(--teal);background:transparent;border-color:transparent}
+:focus-visible{outline:3px solid #e29b13;outline-offset:2px}
+label{display:grid;gap:5px;font-size:12px;font-weight:650;min-width:0}
+input,select{font-size:14px;font-weight:450;width:100%}
+label[hidden],[hidden]{display:none!important}
+.panel,article,dialog{border:1px solid var(--line);background:#fff;padding:19px;border-radius:16px;min-width:0}
+.panel,.stats,.cols{margin-top:16px}
+.stats{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:14px}
+.stat b{font-size:clamp(23px,3vw,32px);letter-spacing:-1px;display:block;line-height:1.35;margin:3px 0;overflow-wrap:anywhere}
+.stat span,th,.cap{font-size:11px;letter-spacing:1px;font-weight:700;text-transform:uppercase;color:var(--dim)}
+.stat:first-child{background:var(--deep);color:white;border-color:transparent}
+.stat:first-child :is(span,small){color:var(--mint)}
+.cols{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2.5fr);gap:16px}
+.cols .panel{margin:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.grid>*{min-width:0}.wide{grid-column:1/-1}.gap{margin-top:14px}
+input[type=range]{padding:0;accent-color:var(--teal);cursor:pointer;min-height:24px;margin:0}
+input[type=checkbox]{width:16px;height:16px;min-height:0;accent-color:var(--teal)}
+.good{color:var(--teal);font-weight:650}.warn{color:var(--rust);font-weight:650}
+.flag.warn,.notice{background:var(--peach);color:var(--rust)}.notice,.hint{border-radius:10px;padding:11px 13px;font-size:13px;overflow-wrap:anywhere}
+.hint{background:var(--pale);color:var(--teal)}.notice:empty,[role=alert]:empty{display:none}
+.scroll{overflow:auto;margin:12px -19px 0}
+table{border-collapse:collapse;width:100%;font-size:13px;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:11px 15px;vertical-align:middle}
+th{font-size:10.5px;background:#f7f9fa;white-space:nowrap}td{overflow-wrap:anywhere;max-width:260px}
+td:first-child,th:first-child{padding-left:19px}td:first-child{min-width:145px}
+td small,.stack small{display:block}td button{padding:6px 9px;min-height:33px}
+.right{text-align:right}.num{white-space:nowrap}tr:last-child td{border-bottom:0}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+#chart{display:block;width:100%;height:212px;touch-action:pan-y;cursor:crosshair}
+.key{display:flex;gap:16px;flex-wrap:wrap;color:var(--dim);font-size:12px}
+.key span:before{content:'';width:15px;display:inline-block;border-top:3px solid var(--teal);margin:0 6px 3px 0}
+.key span:first-child:before{border-top:2px dashed #718691}
+.key span:last-child:before{border-color:#bd611e;border-top-width:2px}
+#dayInfo{min-height:44px;overflow-wrap:anywhere}
+#results,#list{scroll-margin-top:12px}
+.meter{display:flex;overflow:hidden;border-radius:7px;background:#e7eaf1;height:10px;margin:13px 0 7px}
+.meter i{background:var(--teal)}.meter i+ i{background:#e79758}
+.strip{flex-wrap:nowrap;overflow:auto;margin-top:14px}.strip button{white-space:nowrap;border:1px solid var(--line);border-radius:22px;padding:8px 13px}
+.strip button[aria-pressed=true]{background:var(--deep);color:#fff}
+.queue{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;align-items:start}
+.stack{padding:14px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.stack:last-child{border:0;padding-bottom:0}
+.stack p{margin:5px 0 9px;font-size:13px}
+summary{cursor:pointer;font-size:13px;font-weight:600}
+details p{margin-top:8px;font-size:13px}
+dialog{width:min(520px,94%);color:var(--ink);max-height:92vh}
+dialog::backdrop{background:#0f1d32a6}
+textarea{width:100%;font:13px/1.5 ui-monospace,monospace;resize:vertical}
+footer{font-size:12px;color:var(--dim);margin-top:18px}
+[role=alert]{color:var(--rust);font-weight:600;overflow-wrap:anywhere;margin-top:10px}
+@media(max-width:920px){.cols{grid-template-columns:1fr}.queue{grid-template-columns:1fr}.stats{gap:9px}.stat{padding:14px}.intro .tools{margin-top:5px}.settings .grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:first-child{grid-column:1/-1}.panel,article,dialog{padding:13px}.scroll{margin-inline:-13px}.settings .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{gap:6px}.bar .tools{gap:6px}.tools{gap:7px}.bar button{font-size:12px;padding:7px 9px}main{padding-top:17px}.stat b{font-size:22px}.stat:first-child b{font-size:29px}.logo{font-size:19px}.logo svg{width:32px;height:32px}.key{gap:9px}#chart{height:183px}h2{font-size:17px}td,th{padding:10px}.stats,.panel,.cols{margin-top:12px}.bar .sub{display:none}}
+#facts small,#dayInfo small{display:block}.stack button+button{margin-left:6px}#name{overflow-wrap:anywhere}#facts{overflow-wrap:anywhere}
+.strip{flex-wrap:wrap;overflow:visible;gap:7px}.strip button{flex:none}.stack b,dialog b,.panel p{overflow-wrap:anywhere}.stats small{display:block}
+</style>
+</head>
+<body class="refund">
+<header><div class="bar">
+<div class="tools"><b class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h11a5 5 0 0 1 0 10h-5M9 3 4 8l5 5M3 18l2 2 4-4"/></svg>RefundTally</b><span class="sub">Offline · INR</span></div>
+<div class="tools"><button id="sample" class="quiet">Load example</button><button id="upload">Import</button><button id="save">Save plan</button><button id="blank" class="primary">Start fresh</button></div>
+</div></header>
+<main>
+<div class="row intro"><div><h1>Refund review</h1>
+<p>Compare promised refunds with credits that reached your account.</p></div>
+<div class="tools"><span class="tag" id="mode"></span><button id="export">Export review CSV ↓</button></div></div>
+<p id="error" role="alert"></p>
+<div class="stats" id="stats" aria-live="polite"></div>
+<div class="panel">
+<div class="row"><div><h2 id="statusLine">Claim coverage</h2><p id="coverage"></p></div>
+<div class="tools"><label>Review through<input type="date" id="asOf"></label><button id="newClaim" class="primary">+ Claim</button><button id="newCredit">+ Credit</button></div></div>
+<div class="meter" aria-hidden="true"><i id="paidBar"></i><i id="openBar"></i></div>
+<div class="row sub"><span id="paidText"></span><span id="openText"></span></div>
+<details class="gap"><summary>How credits are matched</summary>
+<p>Link a credit only after checking the reference. A suggestion needs the same merchant, a date on or after the claim and the exact remaining amount. Even a single suggestion requires confirmation. Split credits can link to one claim. Use a reversal for a credit later taken back.</p>
+<p>Use a consistent merchant name. A claim becomes overdue the day after its due date. Excess on one claim never reduces another. Follow-up text stays on this device until you share it.</p></details></div>
+<div class="queue"><section class="panel">
+<div class="row"><h2>Refunds</h2><input type="search" id="search" aria-label="Find claim or merchant" placeholder="Find claim or merchant" style="width:min(100%,230px)"></div>
+<div class="strip" id="tabs" aria-label="Filter claims"></div>
+<div class="scroll"><table><thead><tr><th>Claim</th><th>Due</th><th>Expected</th><th>Remaining</th><th>State</th><th>Details</th></tr></thead><tbody id="body"></tbody></table></div>
+<div class="row gap"><span class="sub" role="status" id="count"></span><div class="tools"><button id="prev">Previous</button><button id="next">Next</button></div></div>
+</section>
+<section class="panel"><div class="row"><h2>Unlinked credits</h2><span class="tag" id="floating"></span></div>
+<p>Verify each reference before linking.</p><div id="candidates"></div>
+<div class="row"><button id="less">Previous</button><span id="part" class="sub"></span><button id="more">Next</button></div>
+</section></div>
+<footer>Runs in this tab. Save a plan to continue later. Closing or reloading clears unsaved edits. Keep exported files private.</footer>
+</main>
+<dialog id="edit" aria-labelledby="editTitle"><form id="entry" autocomplete="off">
+<div class="row"><h2 id="editTitle">Edit entry</h2><button type="button" data-close>Cancel</button></div>
+<div class="grid gap"><label>Entry type<select id="f_type"><option value="claim">Claim</option><option value="credit">Credit</option><option value="reversal">Reversed credit</option></select></label>
+<label>Unique ID<input id="f_id" required maxlength="120"></label>
+<label class="wide">Merchant<input id="f_merchant" required maxlength="120" list="names"><datalist id="names"></datalist></label>
+<label>Date<input type="date" id="f_date" required></label><label>Amount ₹<input id="f_amount" inputmode="decimal" required></label>
+<label class="wide" id="dueLabel">Promised by<input id="f_due" type="date"></label>
+<label class="wide" id="linkLabel">Verified claim<select id="f_claim_id"></select></label>
+<small class="wide">Link only verified credits. Changing a claim ID requires unlinking its entries first.</small></div>
+<p id="editError" role="alert"></p>
+<div class="row gap"><button type="button" class="warn" id="remove">Remove</button><button type="submit" class="primary">Save entry</button></div>
+</form></dialog>
+<dialog id="importer" aria-labelledby="importTitle">
+<div class="row"><h2 id="importTitle">Import data</h2><button data-close>Cancel</button></div>
+<p class="gap">A saved JSON plan restores all settings. A standard RefundTally CSV replaces the entries and keeps the review date. Check the settings first. To append, start fresh or load your own plan.</p>
+<label class="gap">Source<select id="format"><option value="replace">RefundTally CSV or saved plan · replace</option><option value="append">StatementCheck · append credits</option></select></label>
+<div id="bridge" class="hint gap" hidden>Only selected bank credits should be imported. Debits are ignored. All credits stay unlinked. Adjust the description to the correct merchant only after verification.</div>
+<button class="quiet" id="template">Download example CSV ↓</button>
+<label class="gap">Choose a CSV or plan file<input type="file" id="file" accept=".csv,.json"></label>
+<label class="gap">Or paste CSV with headers<textarea rows="5" id="source" autocomplete="off" spellcheck="false"></textarea></label>
+<p class="gap">Use UTF-8, up to 2,000 rows and 5 MB. Dates can be YYYY-MM-DD or DD/MM/YYYY. Use quotes around amounts containing commas.</p>
+<p id="loadError" role="alert"></p>
+<div class="gap"><button class="primary" id="load">Import and replace</button></div></dialog>
+<dialog id="detail" aria-labelledby="name"><div class="row"><h2 id="name"></h2><button data-close>Close</button></div>
+<div id="facts" class="gap"></div><div id="linked"></div>
+<div class="tools gap" id="detailActions"></div>
+<div id="follow" class="gap"><label>Follow-up draft · review before sharing<textarea id="draft" rows="6" readonly></textarea></label>
+<button id="saveNote" class="gap">Save text ↓</button></div></dialog>
+<script id="engine">
+'use strict';
+// Adapted CSV and INR helpers from Leoooo07/StatementCheck (MIT).
+const engine = (() => {
+  const normal = value => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
+  function fail(message) { throw new Error(message); }
+
+  // Read quoted UTF-8 CSV, including escaped quotes, CRLFs and multiline fields.
+  function csv(text) {
+    if (text.length > 5000000) fail('Use a CSV under 5 MB.');
+    text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+    const rows = [];
+    let cell = '', row = [], quoted = false, closed = false;
+    for (let i = 0; i <= text.length; i++) {
+      const c = i === text.length ? '\n' : text[i];
+      if (quoted) {
+        if (c !== '"') cell += c;
+        else if (text[i+1] === '"') { cell += '"'; i++; }
+        else { quoted = false; closed = true; }
+      } else if (c === ',' || c === '\n') {
+        row.push(cell.trim());
+        if (row.length > 100) fail('Too many columns. Keep only the needed fields.');
+        cell = ''; closed = false;
+        if (c === '\n') {
+          if (row.some(Boolean)) rows.push(row);
+          if (rows.length > 20001) fail('Limit each table to 20,000 entries.');
+          row = [];
+        }
+      } else if (c === '"' && cell === '' && !closed) quoted = true;
+      else if (closed && /[ \t]/.test(c)) continue;
+      else if (closed || c === '"') fail('Misplaced quote in record ' + (rows.length+1) + '.');
+      else cell += c;
+    }
+    if (quoted) fail('Missing closing quote in the CSV.');
+    return rows;
+  }
+
+  function paise(value) {
+    const s = value.replace(/^(?:₹|INR)\s*/i, '');
+    if (!/^(?:\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.\d{1,2})?$/.test(s)) return null;
+    const parts = s.replaceAll(',', '').split('.');
+    const n = Number(parts[0]) * 100 + Number((parts[1] || '').padEnd(2, '0'));
+    return Number.isSafeInteger(n) && n >= 0 && n <= 100000000000 ? n : null;
+  }
+
+  function day(value) {
+    const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+    const local = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+    if (!iso && !local) return null;
+    const [y,m,d] = (iso ? iso.slice(1) : local.slice(1).reverse()).map(Number);
+    const t = new Date(Date.UTC(y,m-1,d));
+    return y >= 1900 && t.getUTCFullYear() === y && t.getUTCMonth() === m-1 &&
+      t.getUTCDate() === d ? t.getTime()/86400000 : null;
+  }
+
+  function quote(s) {
+    s = String(s);
+    if (/^[\s\u0000-\u001f\ufeff]*[=+\-@＝＋－＠]/u.test(s)) s = "'" + s;
+    return '"' + s.replaceAll('"','""') + '"';
+  }
+
+  function table(text, required) {
+    const rows = csv(text);
+    if (rows.length < 1) fail('Include the CSV header.');
+    const keys = rows.shift().map(normal);
+    if (new Set(keys).size !== keys.length || keys.includes('')) fail('Column names must be unique and non-empty.');
+    const missing = required.filter(k => !keys.includes(k));
+    if (missing.length) fail('Missing columns — ' + missing.join(', '));
+    return rows.map((row, i) => {
+      const at = 'Record ' + (i + 2) + ' • ';
+      if (row.length !== keys.length) fail(at + 'Check your column count. Quote amounts containing commas.');
+      const get = key => row[keys.indexOf(key)] || '';
+      const field = (key, optional = false) => {
+        const x = get(key);
+        if ((!optional && !x) || x.length > 200 || x.includes('\0')) fail(at + 'Check ' + key + ' (maximum 200 characters).');
+        return x;
+      };
+      return {get,field,at,line:i+2};
+    });
+  }
+
+  // Generated numeric fields stay numeric. Escape user text before spreadsheet export.
+  function encodeCSV(rows) {
+    return '\uFEFF' + rows.map(fields => fields.map(x =>
+      typeof x === 'number' ? String(x) : quote(x)
+    ).join(',')).join('\r\n') + '\r\n';
+  }
+
+  const iso = d => new Date(d * 86400000).toISOString().slice(0,10);
+  const when = s => {
+    const n = day(String(s));
+    if (n === null || n > day('9998-12-31')) fail('Enter a calendar date between 1900 and 9998.');
+    return n;
+  };
+  function value(s, zero=false, signed=false) {
+    const text = String(s).trim();
+    const negative = signed && text.startsWith('-');
+    const n = paise(negative ? text.slice(1) : text);
+    if (n === null || (!zero && !n)) fail('Enter '+(signed?'an':zero?'a non-negative':'a positive')+' INR amount with at most two decimals, up to 100 crore.');
+    return negative ? -n : n;
+  }
+  function clean(x, optional=false) {
+    if (typeof x !== 'string' || (!optional && !x.trim()) || x.length>120 || /[\x00-\x1f\x7f]/.test(x))
+      fail('Use single-line text up to 120 characters.');
+    return x.trim();
+  }
+  function valid(x,options) {
+    if (!options.includes(x)) fail('Expected one of '+options.join(', ')+'.');
+    return x;
+  }
+  function readRows(text, names, optional=[]) {
+    return table(text,names.filter(k=>!optional.includes(k))).map(({field,at})=>{
+      try { return Object.fromEntries(names.map(k=>[k,field(k,optional.includes(k))])); }
+      catch { fail(at+'Check the required fields.'); }
+    });
+  }
+  function checkRows(rows, convert) {
+    if (!Array.isArray(rows) || rows.length>2000) fail('Use up to 2,000 rows per list.');
+    return rows.map((row,i)=>{
+      try { return convert(row,i); }
+      catch (err) { fail('Row '+(i+1)+' · '+err.message); }
+    });
+  }
+  const fields=['type','id','merchant','date','amount','due','claim_id'];
+  const sample={asOf:'2026-07-20',entries:[
+    ['claim','R-101','Orbit Air','2026-07-02','5200','2026-07-12',''],
+    ['claim','R-102','Meadow Store','2026-07-06','1249.50','2026-07-16',''],
+    ['claim','R-103','Sage Books','2026-07-08','640','2026-07-24',''],
+    ['claim','R-104','Clay Studio','2026-07-18','850','2026-07-27',''],
+    ['credit','C-1','Orbit Air','2026-07-05','3000','','R-101'],
+    ['credit','C-2','Meadow Store','2026-07-09','500','','R-102'],
+    ['credit','C-3','Meadow Store','2026-07-12','749.50','','R-102'],
+    ['credit','C-4','Sage Books','2026-07-15','640','',''],
+    ['credit','C-5','Sage Books','2026-07-16','640','',''],
+    ['credit','C-6','Orbit Air','2026-07-19','2200','','']
+  ].map(a=>Object.fromEntries(fields.map((k,i)=>[k,a[i]])))};
+  const key = s=>clean(s).normalize('NFC').toUpperCase();
+  function analyse(p) {
+    const now=when(p.asOf), ids=new Set(), byId=new Map();
+    const records=checkRows(p.entries,(r,index)=>{
+      const id=clean(r.id), merchant=clean(r.merchant), date=when(r.date), amount=value(r.amount);
+      if (ids.has(key(id))) fail('Use a unique ID for every entry.');
+      ids.add(key(id));
+      if (date>now) fail('Entry is after the review date.');
+      const type=valid(r.type,['claim','credit','reversal']);
+      const row={type,index,id,date,merchant,amount};
+      if (type==='claim') {
+        const due=when(r.due);
+        if (due<date || r.claim_id) fail('Check the due date and leave claim_id blank for claims.');
+        const item={...row,due,paid:0,links:[],suggestions:[]};
+        byId.set(key(id),item);
+        return item;
+      }
+      if (r.due) fail('Only a claim needs a due date.');
+      const link=clean(r.claim_id||'',true);
+      if (type==='reversal' && !link) fail('Link each reversed credit to its claim.');
+      return {...row,link,suggestions:[]};
+    });
+    const claims=[...byId.values()], credits=records.filter(r=>r.type!=='claim');
+    const unlinked=credits.filter(r=>!r.link);
+    for (const r of credits) {
+      if (!r.link) continue;
+      const c=byId.get(key(r.link));
+      if (!c) fail(r.id+' references an unknown claim.');
+      if (c.date>r.date || normal(c.merchant)!==normal(r.merchant))
+        fail(r.id+' must be on or after the claim date with the same merchant.');
+      c.links.push(r);
+    }
+    for (const c of claims) {
+      // Credits clear before reversals on the same calendar day.
+      c.links.sort((a,b)=>a.date-b.date || Number(a.type==='reversal')-Number(b.type==='reversal'));
+      for (const r of c.links) {
+        c.paid+=(r.type==='credit'?1:-1)*r.amount;
+        if (c.paid<0) fail(r.id+' reverses more than the linked credits.');
+      }
+      c.left=Math.max(0,c.amount-c.paid);
+      c.extra=Math.max(0,c.paid-c.amount);
+      c.late=c.left>0 && c.due<now;
+      c.state=c.extra?'Overpaid':!c.left?'Covered':c.late?'Overdue':c.paid?'Partial':'Waiting';
+    }
+    // IDs supplied by the user are the only links. Similar amounts never clear a claim.
+    const groups=new Map();
+    const groupKey=(r,n)=>JSON.stringify([normal(r.merchant),n]);
+    for (const c of claims) {
+      if (!c.left) continue;
+      const k=groupKey(c,c.left);
+      if (!groups.has(k)) groups.set(k,[]);
+      groups.get(k).push(c);
+    }
+    for (const r of unlinked) {
+      for (const c of groups.get(groupKey(r,r.amount))||[]) {
+        if (r.date<c.date) continue;
+        r.suggestions.push(c.id);
+        c.suggestions.push(r.id);
+      }
+    }
+    for (const r of unlinked) {
+      const [id]=r.suggestions;
+      r.unique=r.suggestions.length===1 && byId.get(key(id)).suggestions.length===1;
+    }
+    claims.sort((a,b)=>Number(!a.left)-Number(!b.left)||a.due-b.due||a.index-b.index);
+    const sum=(arr,k)=>arr.reduce((s,r)=>s+r[k],0);
+    return {claims,credits,unlinked,expected:sum(claims,'amount'),paid:sum(claims,'paid'),
+      open:sum(claims,'left'),late:sum(claims.filter(r=>r.late),'left'),
+      extra:sum(claims,'extra'),pending:sum(unlinked,'amount')};
+  }
+  const importCSV = text=>readRows(text,fields,['due','claim_id']).map(r=>({...r,
+    type:normal(r.type),date:iso(when(r.date)),due:r.due?iso(when(r.due)):''}));
+  function report(p) {
+    const {claims,unlinked}=analyse(p);
+    return encodeCSV([['as_of','type','id','merchant','date','due','expected_inr','linked_net_inr','remaining_inr','excess_inr','unlinked_inr','status','linked_ids','candidate_ids'],
+      ...claims.map(c=>[p.asOf,c.type,c.id,c.merchant,iso(c.date),iso(c.due),c.amount/100,c.paid/100,c.left/100,c.extra/100,'',c.state,
+        c.links.map(r=>r.id).join(' | '),c.suggestions.slice(0,20).join(' | ')]),
+      ...unlinked.map(r=>[p.asOf,r.type,r.id,r.merchant,iso(r.date),'','','','','',r.amount/100,'Unlinked','',r.suggestions.slice(0,20).join(' | ')])]);
+  }
+  // A bank credit is not necessarily a refund. These always enter the review queue.
+  function fromStatement(text,p) {
+    const rows=readRows(text,['record','date','description','debit','credit']);
+    const result=checkRows(rows,r=>{
+      const amount=value(r.credit||'0',true), debit=value(r.debit||'0',true);
+      if (!!amount===!!debit) fail('Expected a single movement.');
+      if (!amount) return null;
+      const date=iso(when(r.date));
+      if (when(date)>when(p.asOf)) fail('Advance the review date before importing later credits.');
+      const id=clean('SC-'+date+'-'+r.record);
+      return {type:'credit',id,merchant:clean(r.description),date,amount:String(amount/100),due:'',claim_id:''};
+    }).filter(Boolean);
+    if (!result.length) fail('No positive credits found in this export.');
+    return result;
+  }
+  return {fromStatement,sample,analyse,report,fields,importCSV,encodeCSV,iso,when};
+})();
+</script>
+<script>
+const appName='RefundTally';
+'use strict';
+const $=id=>document.getElementById(id);
+const currency=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2});
+const money=n=>currency.format(n/100);
+const pretty=d=>new Date(d*86400000).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+const compact=s=>new Date(s+'T00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+const el=(tag,txt,cls='')=>{
+  const t=document.createElement(tag);
+  t.className=cls;
+  if (txt!==undefined) t.textContent=txt;
+  return t;
+};
+const note=(id,txt)=>{$(id).textContent=txt;};
+function button(txt,action,cls='') {
+  const b=el('button',txt,cls);
+  b.type='button'; b.onclick=action; return b;
+}
+function row(...parts) {
+  const tr=el('tr');
+  for (const item of parts) {
+    const cell=el('td');
+    if (item instanceof Node) cell.append(item); else cell.textContent=item;
+    tr.append(cell);
+  }
+  return tr;
+}
+function pair(top,sub,cls='') {
+  const d=el('div');
+  d.append(el('b',top,cls),el('small',sub));
+  return d;
+}
+function stat(title,value,caption) {
+  const a=el('article',undefined,'stat');
+  a.append(el('span',title),el('b',value),el('small',caption));
+  return a;
+}
+function save(name,data,type='text/csv;charset=utf-8') {
+  const a=el('a');
+  a.href=URL.createObjectURL(new Blob([data],{type})); a.download=appName+'-'+name;
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10);};
+let model, data, mode, page=0, editAt=-1, version=0;
+const limit=20;
+function commit(next,label='My data',reset=true) {
+  const nextData=engine.analyse(next);
+  model=next; data=nextData; mode=label;
+  version++;
+  note('error','');note('mode',label);
+  if (reset) { page=0; clearFilter(); }
+  render();
+}
+function change(next,reset=true) {
+  try { commit(next,mode==='My data'?mode:'Edited example',reset); }
+  catch(e) { note('error',e.message+' Previous results kept.'); render(); }
+}
+function applyEdit(index,record) {
+  const entries=model.entries.slice();
+  if (index<0) entries.push(record);
+  else if (record) entries[index]=record;
+  else entries.splice(index,1);
+  commit({...model,entries},mode==='My data'?mode:'Edited example');
+}
+function openEdit(i,record) {
+  editAt=i;
+  note('editTitle',i<0?'Add entry':'Edit entry');
+  for (const k of engine.fields) $('f_'+k).value=record[k]??'';
+  $('remove').hidden=i<0; note('editError',''); adjust();
+  $('edit').showModal();
+}
+$('entry').onsubmit=e=>{
+  e.preventDefault();
+  try {
+    const record=Object.fromEntries(engine.fields.map(k=>[k,$('f_'+k).value.trim()]));
+    applyEdit(editAt,record); $('edit').close();
+  } catch(e) {note('editError',e.message);}
+};
+$('remove').onclick=()=>{
+  if (editAt<0 || !confirm('Remove this entry from the current session?')) return;
+  try {applyEdit(editAt,null);$('edit').close();}catch(e){note('editError',e.message);}
+};
+function paginate(items,format,empty) {
+  page=Math.max(0,Math.min(page,Math.ceil(items.length/limit)-1));
+  const start=page*limit, end=Math.min(items.length,start+limit);
+  $('body').replaceChildren(...items.slice(start,end).map(format));
+  note('count',items.length?(start+1)+'–'+end+' of '+items.length:empty);
+  $('prev').disabled=page===0; $('next').disabled=end>=items.length;
+}
+$('prev').onclick=()=>{page--;list();};
+$('next').onclick=()=>{page++;list();};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+function replaceOK(){return mode==='Example data'||!model.entries.length||confirm('Replace this session? Save a plan file first if you need a copy.');}
+$('blank').onclick=()=>{if(replaceOK())commit(blank(),'My data');};
+$('sample').onclick=()=>{if(replaceOK())commit(structuredClone(engine.sample),'Example data');};
+$('save').onclick=()=>save('plan.json',JSON.stringify({app:appName,version:1,plan:model},null,2),'application/json');
+$('format').onchange=()=>{
+  const append=$('format').value==='append';
+  $('bridge').hidden=!append;
+  $('template').hidden=append;
+  $('source').placeholder=append?'Paste exported CSV here':engine.fields.join(',');
+  note('load',append?'Review import':'Import and replace');
+};
+$('upload').onclick=()=>{
+  $('format').value='replace'; $('format').onchange();
+  if ($('catchup')) $('catchup').value='';
+  $('source').value=''; $('file').value=''; note('loadError','');
+  $('source').placeholder=engine.fields.join(','); $('importer').showModal();
+};
+$('template').onclick=()=>save('example.csv',engine.encodeCSV([engine.fields,...engine.sample.entries.map(r=>engine.fields.map(k=>r[k]))]));
+$('file').onchange=()=>{if($('file').files.length)$('source').value='';};
+$('source').oninput=()=>{if($('source').value)$('file').value='';};
+$('load').onclick=async()=>{
+  const stamp=version; $('load').disabled=true;
+  try {
+    const f=$('file').files[0];
+    if (f && f.size>5000000) throw Error('Choose a file under 5 MB.');
+    const s=f?new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()):$('source').value;
+    if (stamp!==version || !$('importer').open) return;
+    let next;
+    if ($('format').value==='append') {
+      if (mode!=='My data') throw Error('Start fresh or load your own plan before appending.');
+      const add=engine.fromDueLens ? engine.fromDueLens(s,model,$('catchup').value) : engine.fromStatement(s,model);
+      const nextPlan={...model,entries:model.entries.concat(add)};
+      engine.analyse(nextPlan);
+      if (confirm('Append '+add.length+(engine.fromDueLens?' flexible receipts':' unlinked credits')+' to this plan? Check for overlapping imports first.')){
+        commit(nextPlan,'My data');$('importer').close();
+      }
+      return;
+    }
+    if (s.trimStart().startsWith('{')) {
+      const obj=JSON.parse(s);
+      if (obj.app!==appName || obj.version!==1) throw Error('Choose a plan saved by '+appName+'.');
+      next=obj.plan;
+      validateShape(next);
+    } else {
+      const entries=engine.importCSV(s);
+      if (!entries.length) throw Error('Add a data row under the header.');
+      next={...model,entries};
+    }
+    engine.analyse(next);
+    if (replaceOK()) {commit(next,'My data');$('importer').close();}
+  } catch(e) {note('loadError',e.message+' Current report unchanged.');}
+  finally {$('load').disabled=false;}
+};
+function validateShape(obj) {
+  const keys=Object.keys(engine.sample);
+  const shape=(v,fields)=>v && typeof v==='object' && !Array.isArray(v) && Object.keys(v).length===fields.length && fields.every(k=>Object.hasOwn(v,k));
+  if (!shape(obj,keys)||!keys.every(k=>typeof obj[k]===typeof engine.sample[k]) ||
+      !Array.isArray(obj.entries)||!obj.entries.every(r=>shape(r,engine.fields)&&engine.fields.every(k=>typeof r[k]==='string')))
+    throw Error('Invalid plan structure.');
+}
+$('importer').onclose=()=>{version++;$('file').value='';$('source').value='';};
+$('edit').onclose=()=>{$('entry').reset();};
+
+const blank=()=>({asOf:today(),entries:[]});
+let filter='All',side=0;
+function clearFilter() {filter='All';$('search').value='';side=0;}
+function adjust(){
+  const kind=$('f_type').value, claim=kind==='claim';
+  $('linkLabel').hidden=claim; $('dueLabel').hidden=!claim;
+  $('f_due').required=claim;
+  if (claim) $('f_claim_id').value=''; else $('f_due').value='';
+  $('f_claim_id').required=kind==='reversal';
+}
+$('f_type').onchange=adjust;
+$('f_claim_id').onchange=()=>{
+  const c=data.claims.find(e=>e.id===$('f_claim_id').value);
+  if(c && !$('f_merchant').value.trim()) $('f_merchant').value=c.merchant;
+};
+function edit(i,type,claim) {
+  if ($('detail').open) $('detail').close();
+  const r=i<0?{type,date:model.asOf,merchant:claim?.merchant||'',claim_id:claim?.id||'',amount:claim?(claim.left/100).toFixed(2):''}:model.entries[i];
+  $('f_claim_id').replaceChildren(new Option('Leave unlinked',''),...data.claims.map(c=>new Option(c.id+' · '+c.merchant+' · '+money(c.left),c.id)));
+  const id=data.claims.find(c=>c.id.trim().toUpperCase().normalize('NFC')===r.claim_id.trim().toUpperCase().normalize('NFC'))?.id;
+  openEdit(i,{...r,claim_id:id||''});
+}
+$('newCredit').onclick=()=>edit(-1,'credit');
+$('newClaim').onclick=()=>edit(-1,'claim');
+$('asOf').onchange=()=>change({...model,asOf:$('asOf').value});
+$('export').onclick=()=>save('review.csv',engine.report(model));
+$('saveNote').onclick=()=>save('follow-up.txt',$('draft').value,'text/plain;charset=utf-8');
+$('search').oninput=()=>{page=0;list();};
+function show(c) {
+  note('name',c.merchant);
+  $('facts').replaceChildren(pair(c.id+' · '+c.state,pretty(c.date)+' to '+pretty(c.due)),
+    el('p','Expected '+money(c.amount)+' · Linked net '+money(c.paid)),
+    el('b',c.extra?'Excess '+money(c.extra):'Remaining '+money(c.left),c.late?'warn':'good'));
+  $('linked').replaceChildren(...c.links.map(r=>{
+    const div=el('div',undefined,'row stack');
+    div.append(pair(r.id+' · '+r.type,pretty(r.date)+' · '+money(r.amount)),button('Edit',()=>edit(r.index)));
+    return div;
+  }));
+  $('detailActions').replaceChildren(button('Edit claim',()=>edit(c.index)));
+  if(c.left) $('detailActions').append(button('Add credit',()=>edit(-1,'credit',c),'primary'));
+  $('follow').hidden=!c.left;
+  $('draft').value=c.left?('Hello, could you check refund '+c.id+' for '+money(c.amount)+' from '+pretty(c.date)+'? '+
+    'The expected date is '+pretty(c.due)+'. My records show '+money(c.paid)+' in linked net credits through '+pretty(engine.when(model.asOf))+
+    '. Could you confirm the status of the remaining '+money(c.left)+' and share the transaction reference? Thank you.'):'';
+  $('detail').showModal();
+}
+$('detail').onclose=()=>{$('draft').value='';};
+function list(){
+  const test={All:()=>true,Overdue:c=>c.late,Partial:c=>c.paid>0&&c.left>0,Open:c=>c.left>0,Covered:c=>c.state==='Covered',Excess:c=>c.extra>0};
+  const q=$('search').value.trim().toLowerCase();
+  const matches=data.claims.filter(c=>[c.merchant,c.id].some(v=>v.toLowerCase().includes(q)));
+  $('tabs').replaceChildren(...Object.keys(test).map(k=>{
+    const b=button(k+' '+matches.filter(test[k]).length,()=>{filter=k;page=0;list();$('tabs').querySelector('[aria-pressed=true]').focus();});
+    b.setAttribute('aria-pressed',String(filter===k));return b;
+  }));
+  paginate(matches.filter(test[filter]),c=>{
+    const b=button('View',()=>show(c));
+    b.setAttribute('aria-label','View '+c.id);
+    const diff=engine.when(model.asOf)-c.due;
+    return row(pair(c.merchant,c.id),pair(compact(engine.iso(c.due)),c.late?numberOf(diff,'day')+' late':String(engine.iso(c.due).slice(0,4))),
+      el('span',money(c.amount),'num'),pair(money(c.left),c.extra?'Extra '+money(c.extra):c.links.length+' linked',c.late?'warn':''),
+      el('span',c.state,'flag'+(c.late||c.extra?' warn':'')),b);
+  },'No claims in this view.');
+}
+function credits(){
+  const all=data.unlinked,from=side*5;
+  $('candidates').replaceChildren(...all.slice(from,from+5).map(r=>{
+    const div=el('div',undefined,'stack'), line=el('div',undefined,'row');
+    line.append(pair(r.merchant,r.id+' · '+pretty(r.date)),el('b',money(r.amount)));
+    div.append(line);
+    const group=r.suggestions, target=data.claims.find(c=>c.id===group[0]);
+    const why=r.unique?'Possible match · '+group[0]:group.length>1?group.length+' possible claims · review manually':
+      target?target.suggestions.length+' credits compete for '+target.id:'No exact suggestion. Check for split credits.';
+    div.append(el('p',why,group.length&&!r.unique?'warn':''),button('Review',()=>edit(r.index)));
+    if(r.unique) div.append(button('Verify link',()=>{
+      if (!confirm('Link '+r.id+' ('+money(r.amount)+') to '+group[0]+'? Confirm only after checking the source reference.'))return;
+      applyEdit(r.index,{...model.entries[r.index],claim_id:group[0]});
+    },'primary'));
+    return div;
+  }));
+  if(!all.length) $('candidates').append(el('p','No unlinked credits.','hint gap'));
+  $('less').disabled=!side; $('more').disabled=from+5>=all.length;
+  note('part',all.length?(from+1)+'–'+Math.min(from+5,all.length)+' of '+all.length:'0 entries');
+}
+$('less').onclick=()=>{side--;credits();};
+$('more').onclick=()=>{side++;credits();};
+const numberOf=(n,s)=>n+' '+s+(n===1?'':'s');
+function render(){
+  $('asOf').value=model.asOf;
+  const d=data, covered=d.expected-d.open, ratio=d.expected?100*covered/d.expected:0;
+  $('stats').replaceChildren(stat('Still expected',money(d.open),numberOf(d.claims.filter(c=>c.left).length,'open claim')),
+    stat('Past due',money(d.late),numberOf(d.claims.filter(c=>c.late).length,'overdue claim')),
+    stat('Unlinked credits',money(d.pending),d.unlinked.length+' awaiting review'));
+  note('floating',d.unlinked.length);
+  note('statusLine',money(covered)+' of '+money(d.expected)+' covered');
+  note('coverage',d.extra?'Excess credits of '+money(d.extra)+' kept separate.':'Only linked credits count. Export includes all claims and unlinked credits.');
+  $('paidBar').style.width=ratio+'%'; $('openBar').style.width=d.expected?(100-ratio)+'%':'0%';
+  note('paidText',d.expected?(d.open&&ratio>99.9?'>99.9':Number(ratio.toFixed(1)))+'% covered':'No claims yet');
+  note('openText',money(d.open)+' remaining');
+  $('names').replaceChildren(...Array.from(new Set(d.claims.map(c=>c.merchant)),n=>new Option(n,n)));
+  list();credits();
+}
+
+commit(structuredClone(engine.sample),'Example data');
+</script></body></html>

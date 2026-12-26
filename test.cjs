@@ -1,0 +1,110 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const html = fs.readFileSync(path.join(__dirname, 'RefundTally.html'),'utf8');
+const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+const lib = vm.runInNewContext(scripts[0]+'\nengine');
+const {analyse, sample, importCSV, encodeCSV, fields, when, iso} = lib;
+const example = () => structuredClone(sample);
+
+test('standalone scripts compile, controls exist and remote requests are disabled',()=>{
+  assert.equal(scripts.length,2);
+  new vm.Script(scripts.join('\n'));
+  const ids=[...html.matchAll(/ id="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(new Set(ids).size,ids.length);
+  for (const m of scripts[1].matchAll(/\$\('([\w]+)'\)/g)) assert.ok(ids.includes(m[1])||m[1]==='catchup',m[1]);
+  assert.match(html,/connect-src 'none'/);
+  assert.doesNotMatch(html,/\bfetch\(|innerHTML|localStorage|<script src=/i);
+});
+test('example CSV round trip including UTF-8 marker',()=>{
+  const csv=encodeCSV([fields,...sample.entries.map(r=>fields.map(k=>r[k]))]);
+  assert.equal(JSON.stringify(importCSV(csv)),JSON.stringify(sample.entries));
+});
+test('real calendar days and alternate date format',()=>{
+  assert.equal(iso(when('29/02/2024')),'2024-02-29');
+  for(const d of ['29/02/2025','2026-02-30','2026-13-01','11-03-2024','']) assert.throws(()=>when(d));
+});
+test('malformed CSV is rejected and user text is escaped for spreadsheet export',()=>{
+  for (const t of ['wrong,headers\na,b',fields.join(',')+'\n"bad',fields.join(',')+'\nabc',fields.join(',')+',date\nabc']) assert.throws(()=>importCSV(t));
+  assert.match(encodeCSV([[' =2+3','@sum']]),/"' =2\+3","'@sum"/);
+});
+test('reject invalid, negative and fractional paise amounts',()=>{
+  for(const a of ['1.001','-1','0','1e3','1,00','1000000000.01']) {
+    const p=example();p.entries[0].amount=a;assert.throws(()=>analyse(p));
+  }
+});
+test('reject oversized or unsafe input',()=>{
+  const p=example();p.entries=Array(2001).fill(p.entries[0]);
+  assert.throws(()=>analyse(p),/2,000/);
+  assert.throws(()=>importCSV('A'.repeat(5000001)),/5 MB/);
+});
+test('sample separates received, open, late and suggested credits',()=>{
+  const d=analyse(example());
+  assert.equal(d.open,369000); assert.equal(d.late,220000); assert.equal(d.pending,348000);
+  assert.equal(d.paid,424950); assert.equal(d.expected,793950);
+  assert.equal(d.claims.find(c=>c.id==='R-102').state,'Covered');
+});
+test('confirming the unique candidate affects only its own row',()=>{
+  const p=example(),d=analyse(p);
+  const unique=d.unlinked.filter(r=>r.unique);
+  assert.equal(unique.length,1);
+  const [r]=unique;assert.equal(p.entries[r.index].id,'C-6');
+  p.entries[r.index].claim_id=r.suggestions[0];
+  const after=analyse(p);
+  assert.equal(after.open,149000);
+  assert.equal(after.pending,128000);
+  assert.equal(after.late,0);
+  assert.equal(after.credits.length,d.credits.length);
+});
+test('many credits for a claim and many claims for one credit remain unlinked',()=>{
+  const p=example();
+  p.entries.push({...p.entries[2],id:'R-EXTRA'});
+  const d=analyse(p);
+  assert.equal(d.unlinked[0].suggestions.length,2);
+  assert.equal(d.unlinked[0].unique,false);
+  assert.equal(d.open,433000);
+});
+test('a linked partial reversal reopens the refund, including a single paisa',()=>{
+  const p=example();p.entries.push({...p.entries[6],type:'reversal',id:'V1',amount:'0.01'});
+  const r=analyse(p);
+  assert.equal(r.late,220001);
+  p.entries.at(-1).amount='1300';
+  assert.throws(()=>analyse(p),/reverses/);
+});
+test('overpayment on one claim never erases another balance',()=>{
+  const p=example();p.entries[5].amount='550';
+  const d=analyse(p);
+  assert.equal(d.extra,5000);assert.equal(d.open,369000);
+  assert.equal(d.expected,d.paid-d.extra+d.open);
+});
+test('a due-today claim is not late',()=>{
+  const p=example();p.entries[0].due=p.asOf;
+  assert.equal(analyse(p).late,0);assert.equal(analyse(p).claims[0].state,'Partial');
+});
+test('invalid links, duplicate IDs, future dates and wrong merchants are rejected',()=>{
+  for (const change of [{id:'c-2'},{claim_id:'bad'},{date:'2026-08-01'},{date:'2026-06-01'},{merchant:'Wrong'}]) {
+    const p=example();Object.assign(p.entries[4],change);assert.throws(()=>analyse(p));
+  }
+});
+test('merchant normalisation, case insensitive IDs and paise',()=>{
+  const p=example();p.entries[4].merchant=' ORBIT   air ';p.entries[4].claim_id='r-101';
+  p.entries[4].amount='3,000.01';
+  assert.equal(analyse(p).open,368999);
+});
+test('report escapes formula text and exposes open and unlinked rows separately',()=>{
+  const p=example();p.entries[3].merchant='=TEST()';
+  const csv=lib.report(p);assert.match(csv,/"'=TEST/);
+  assert.equal(csv.trim().split('\n').length,8);
+  assert.equal(csv.match(/"Unlinked"/g).length,3);
+});
+test('StatementCheck appends positive credits only and never guesses a link',()=>{
+  const p=example(),csv="﻿\"record\",\"date\",\"description\",\"reference\",\"debit\",\"credit\",\"balance\",\"expected\",\"gap\",\"flags\"\n2,\"2026-06-01\",\"Opening deposit\",\"TX201\",0,5000,15000,15000,0,\"OK\"\n3,\"2026-06-02\",\"Studio rent\",\"TX202\",3500,0,11500,11500,0,\"OK\"\n4,\"2026-06-04\",\"Card settlement\",\"TX203\",0,1290.5,12765.5,12790.5,-25,\"Balance gap\"\n5,\"2026-06-05\",\"Postage\",\"TX204\",410,0,12355.5,12355.5,0,\"Repeated reference\"\n6,\"2026-06-05\",\"Postage\",\"TX204\",410,0,11945.5,11945.5,0,\"Repeated reference\"\n7,\"2026-06-06\",\"Refund\",\"TX206\",0,410,12355.5,12355.5,0,\"OK\"\n8,\"2026-06-08\",\"Service fee\",\"TX207\",99.5,0,12256,12256,0,\"OK\"\n";
+  const items=lib.fromStatement(csv,p);
+  assert.equal(items.length,3);assert.ok(items.every(x=>!x.claim_id));
+  p.entries.push(...items);
+  const d=analyse(p);assert.equal(d.open,369000);assert.equal(d.pending,1018050);
+  p.entries.push(...items);assert.throws(()=>analyse(p),/unique/);
+});
