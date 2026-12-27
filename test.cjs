@@ -108,3 +108,53 @@ test('StatementCheck appends positive credits only and never guesses a link',()=
   const d=analyse(p);assert.equal(d.open,369000);assert.equal(d.pending,1018050);
   p.entries.push(...items);assert.throws(()=>analyse(p),/unique/);
 });
+
+test('overlap checks linked and unlinked credits, including repeats inside one file',()=>{
+  const base={type:'credit',merchant:'Maple Store',date:'2026-06-06',amount:'410.00',claim_id:''};
+  const incoming={...base,date:'06/06/2026',amount:'410',merchant:' maple  STORE '};
+  const plan={entries:[{...base,claim_id:'R-1'}, {...base,type:'claim',amount:'5'},
+    {...base,type:'reversal',amount:'6'}, {...base,amount:'7'}]};
+  const batch=[incoming,{...base,amount:'410.01'},{...base,date:'2026-06-07'},
+    {...base,merchant:'Other'},...['5','6','7','9','9'].map(amount=>({...base,amount}))];
+  const before=JSON.stringify([plan,batch]);
+  assert.deepEqual(Array.from(lib.possibleRepeats(plan,batch),r=>r.paise),[41000,700,900]);
+  assert.equal(JSON.stringify([plan,batch]),before);
+});
+
+test('renumbered statement credit warns before append, cancel preserves the plan',async()=>{
+  class Node {
+    value=''; style={}; files=[];
+    append() {} replaceChildren() {} setAttribute() {}
+    showModal(){this.open=true;}
+    close(){this.open=false;this.onclose?.();}
+  }
+  const ids=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],new Node()]));
+  const document={getElementById:id=>ids[id],querySelectorAll:()=>[],createElement:()=>new Node()};
+  let accept=true, message='';
+  const ctx=vm.createContext({document, Node, Option:Node, structuredClone,
+    confirm:text=>{message=text;return accept;}});
+  vm.runInContext(scripts.join('\n'),ctx);
+  ids.blank.onclick();
+  ids.asOf.value='2026-07-20'; ids.asOf.onchange();
+  async function append(record) {
+    ids.upload.onclick();
+    ids.format.value='append';ids.format.onchange();
+    ids.source.value='record,date,description,debit,credit\n'+record+',2026-06-06,Refund,0,410';
+    await ids.load.onclick();
+  }
+  await append(7);
+  assert.doesNotMatch(message,/duplicate/);
+  assert.equal(vm.runInContext('data.pending',ctx),41000);
+  accept=false;
+  await append(2);
+  assert.match(message,/Possible duplicate credits \(1\).*2026-06-06.*₹410.00/s);
+  assert.equal(ids.importer.open,true);
+  assert.equal(vm.runInContext('data.pending',ctx),41000);
+  accept=true;
+  await ids.load.onclick();
+  assert.equal(vm.runInContext('data.pending',ctx),82000);
+  assert.equal(vm.runInContext('data.unlinked.length',ctx),2);
+  await append(2);
+  assert.match(ids.loadError.textContent,/unique ID/);
+  assert.equal(vm.runInContext('data.pending',ctx),82000);
+});

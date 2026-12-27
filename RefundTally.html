@@ -367,7 +367,20 @@ const engine = (() => {
     if (!result.length) fail('No positive credits found in this export.');
     return result;
   }
-  return {fromStatement,sample,analyse,report,fields,importCSV,encodeCSV,iso,when};
+  // Source record numbers can change between overlapping statement exports.
+  // Similar credits merit review, even when the earlier one is already linked.
+  function possibleRepeats(plan, incoming) {
+    const fingerprint = r => JSON.stringify([when(r.date), value(r.amount), normal(r.merchant)]);
+    const seen = new Set(plan.entries.filter(r=>r.type==='credit').map(fingerprint));
+    const repeats = [];
+    for (const credit of incoming) {
+      const k = fingerprint(credit);
+      if (seen.has(k)) repeats.push({date:iso(when(credit.date)), paise:value(credit.amount)});
+      seen.add(k);
+    }
+    return repeats;
+  }
+  return {fromStatement,possibleRepeats,sample,analyse,report,fields,importCSV,encodeCSV,iso,when};
 })();
 </script>
 <script>
@@ -494,10 +507,16 @@ $('load').onclick=async()=>{
     let next;
     if ($('format').value==='append') {
       if (mode!=='My data') throw Error('Start fresh or load your own plan before appending.');
-      const add=engine.fromDueLens ? engine.fromDueLens(s,model,$('catchup').value) : engine.fromStatement(s,model);
+      const add=engine.fromStatement(s,model);
       const nextPlan={...model,entries:model.entries.concat(add)};
       engine.analyse(nextPlan);
-      if (confirm('Append '+add.length+(engine.fromDueLens?' flexible receipts':' unlinked credits')+' to this plan? Check for overlapping imports first.')){
+      const repeats=engine.possibleRepeats(model,add);
+      const warning=repeats.length
+        ? 'Possible duplicate credits ('+repeats.length+'). The date, amount and merchant match an earlier credit in this plan or file.\n'+
+          repeats.slice(0,3).map(r=>r.date+' · '+money(r.paise)).join('\n')+
+          (repeats.length>3?'\n…':'')+'\nCancel to check the source. Continue only if these are separate payments.\n\n'
+        : 'Check for overlapping imports before continuing.\n\n';
+      if (confirm(warning+'Append '+add.length+' unlinked credits to this plan?')){
         commit(nextPlan,'My data');$('importer').close();
       }
       return;

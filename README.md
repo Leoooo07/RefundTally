@@ -2,7 +2,7 @@
 
 **Did a promised refund actually reach your account?** Compare expected refunds with linked credits, track partial returns and reversals, and prepare a follow-up note for the amount still missing.
 
-[**Download RefundTally.html**](https://github.com/Leoooo07/RefundTally/releases/download/v0.1.0/RefundTally.html) · [Release notes](https://github.com/Leoooo07/RefundTally/releases/tag/v0.1.0) · [Source ZIP](https://github.com/Leoooo07/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml)
+[**Download RefundTally.html**](https://github.com/Leoooo07/RefundTally/releases/latest/download/RefundTally.html) · [Release notes](https://github.com/Leoooo07/RefundTally/releases/latest) · [Source ZIP](https://github.com/Leoooo07/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml)
 
 ## Try the example
 
@@ -34,7 +34,9 @@ credit,C-2,Orbit Air,2026-07-19,2300,,
 
 Select the relevant records in [StatementCheck](https://github.com/Leoooo07/StatementCheck), review its flags and export the view. In RefundTally start a plan with a cutoff covering the entries. Choose **Import → StatementCheck · append credits**.
 
-Only positive credits enter the review queue. A credit could be unrelated to a refund. The description becomes the merchant name, which you can edit after verification. The generated ID uses date and source record number. Reimporting identical IDs fails. Check overlapping exports manually because row numbers can change.
+Only positive credits enter the review queue. A credit could be unrelated to a refund. The description becomes the merchant name, which you can edit after verification. The generated ID uses date and source record number. Reimporting identical IDs fails.
+
+**Check overlapping statements.** The same ₹410 credit might be record 7 in a monthly file and record 2 in a weekly file. RefundTally warns before appending when the date, amount and merchant match a credit already in your plan or earlier in the import. Cancel to check the source, or continue if the credits are distinct. Nothing is removed or linked automatically. A changed description can hide an overlap, so always check the statement.
 
 ## Files and privacy
 
