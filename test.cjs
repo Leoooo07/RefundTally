@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const html = fs.readFileSync(path.join(__dirname, 'RefundTally.html'),'utf8');
-const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map(x=>x[1]);
+const scripts = [...html.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)].map(x=>x[1]);
 const lib = vm.runInNewContext(scripts[0]+'\nengine');
 const {analyse, sample, importCSV, encodeCSV, fields, when, iso} = lib;
 const example = () => structuredClone(sample);
