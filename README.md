@@ -1,5 +1,11 @@
 # RefundTally
 
+[**Try the live example**](https://leoooo07.github.io/RefundTally/RefundTally.html) · [Test results](https://github.com/Leoooo07/RefundTally/actions/workflows/check.yml)
+
+Compare two ₹640 credits against one claim. Check the reference before linking either.
+
+![Sample view of RefundTally](./preview.jpg)
+
 **Did a promised refund actually reach your account?** Compare expected refunds with linked credits, track partial returns and reversals, and prepare a follow-up note for the amount still missing.
 
 [**Download RefundTally.html**](https://github.com/Leoooo07/RefundTally/releases/latest/download/RefundTally.html) · [Release notes](https://github.com/Leoooo07/RefundTally/releases/latest) · [Source ZIP](https://github.com/Leoooo07/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml)
