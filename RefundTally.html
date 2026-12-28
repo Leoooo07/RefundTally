@@ -95,7 +95,7 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <div class="meter" aria-hidden="true"><i id="paidBar"></i><i id="openBar"></i></div>
 <div class="row sub"><span id="paidText"></span><span id="openText"></span></div>
 <details class="gap"><summary>How credits are matched</summary>
-<p>Link a credit only after checking the reference. A suggestion needs the same merchant, a date on or after the claim and the exact remaining amount. Even a single suggestion requires confirmation. Split credits can link to one claim. Use a reversal for a credit later taken back.</p>
+<p>Link a credit only after checking the reference. A suggestion needs the same merchant, a date on or after the claim and the exact remaining amount. Even a single suggestion requires confirmation. Split credits can link to one claim. If a linked credit is taken back, open the claim and choose Add reversal. Keep the original credit.</p>
 <p>Use a consistent merchant name. A claim becomes overdue the day after its due date. Excess on one claim never reduces another. Follow-up text stays on this device until you share it.</p></details></div>
 <div class="queue"><section class="panel">
 <div class="row"><h2>Refunds</h2><input type="search" id="search" aria-label="Find claim or merchant" placeholder="Find claim or merchant" style="width:min(100%,230px)"></div>
@@ -114,10 +114,10 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <div class="grid gap"><label>Entry type<select id="f_type"><option value="claim">Claim</option><option value="credit">Credit</option><option value="reversal">Reversed credit</option></select></label>
 <label>Unique ID<input id="f_id" required maxlength="120"></label>
 <label class="wide">Merchant<input id="f_merchant" required maxlength="120" list="names"><datalist id="names"></datalist></label>
-<label>Date<input type="date" id="f_date" required></label><label>Amount ₹<input id="f_amount" inputmode="decimal" required></label>
+<label>Date<input type="date" id="f_date" required></label><label>Amount ₹<input id="f_amount" aria-describedby="entryHint" inputmode="decimal" required></label>
 <label class="wide" id="dueLabel">Promised by<input id="f_due" type="date"></label>
 <label class="wide" id="linkLabel">Verified claim<select id="f_claim_id"></select></label>
-<small class="wide">Link only verified credits. Changing a claim ID requires unlinking its entries first.</small></div>
+<small class="wide" id="entryHint" role="status"></small></div>
 <p id="editError" role="alert"></p>
 <div class="row gap"><button type="button" class="warn" id="remove">Remove</button><button type="submit" class="primary">Save entry</button></div>
 </form></dialog>
@@ -555,16 +555,28 @@ function adjust(){
   $('f_due').required=claim;
   if (claim) $('f_claim_id').value=''; else $('f_due').value='';
   $('f_claim_id').required=kind==='reversal';
+  note('entryHint',kind==='reversal'
+    ? 'Enter only the amount taken back as a positive number. Check the reversal date and claim against your statement.'
+    : 'Link only verified credits. Changing a claim ID requires unlinking its entries first.');
 }
-$('f_type').onchange=adjust;
+// A suggested credit amount is the unpaid balance, not a reversal amount.
+let suggestedAmount=false;
+$('f_amount').oninput=()=>{suggestedAmount=false;};
+$('f_type').onchange=()=>{
+  if (suggestedAmount) $('f_amount').value='';
+  suggestedAmount=false;
+  adjust();
+};
 $('f_claim_id').onchange=()=>{
   const c=data.claims.find(e=>e.id===$('f_claim_id').value);
   if(c && !$('f_merchant').value.trim()) $('f_merchant').value=c.merchant;
 };
 function edit(i,type,claim) {
   if ($('detail').open) $('detail').close();
-  const r=i<0?{type,date:model.asOf,merchant:claim?.merchant||'',claim_id:claim?.id||'',amount:claim?(claim.left/100).toFixed(2):''}:model.entries[i];
-  $('f_claim_id').replaceChildren(new Option('Leave unlinked',''),...data.claims.map(c=>new Option(c.id+' · '+c.merchant+' · '+money(c.left),c.id)));
+  suggestedAmount=i<0 && type==='credit' && !!claim;
+  const r=i<0?{type,date:model.asOf,merchant:claim?.merchant||'',claim_id:claim?.id||'',
+    amount:suggestedAmount?(claim.left/100).toFixed(2):''}:model.entries[i];
+  $('f_claim_id').replaceChildren(new Option('Leave unlinked',''),...data.claims.map(c=>new Option(c.id+' · '+c.merchant+' · '+money(c.left)+' remaining',c.id)));
   const id=data.claims.find(c=>c.id.trim().toUpperCase().normalize('NFC')===r.claim_id.trim().toUpperCase().normalize('NFC'))?.id;
   openEdit(i,{...r,claim_id:id||''});
 }
@@ -586,6 +598,7 @@ function show(c) {
   }));
   $('detailActions').replaceChildren(button('Edit claim',()=>edit(c.index)));
   if(c.left) $('detailActions').append(button('Add credit',()=>edit(-1,'credit',c),'primary'));
+  if(c.paid>0) $('detailActions').append(button('Add reversal',()=>edit(-1,'reversal',c)));
   $('follow').hidden=!c.left;
   $('draft').value=c.left?('Hello, could you check refund '+c.id+' for '+money(c.amount)+' from '+pretty(c.date)+'? '+
     'The expected date is '+pretty(c.due)+'. My records show '+money(c.paid)+' in linked net credits through '+pretty(engine.when(model.asOf))+

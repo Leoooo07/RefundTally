@@ -30,6 +30,12 @@ credit,C-2,Orbit Air,2026-07-19,2300,,
 - Net credits equal linked credits less reversals. A reversal cannot exceed linked credits to date. Credits precede same-day reversals. Excess stays on its own claim. A claim becomes overdue the day after the promised date. Partial and overdue filters can overlap.
 - **Export review CSV** includes all claims and unlinked credits regardless of the filter. It lists up to 20 candidate IDs per row. The JSON plan keeps every movement. Use separate entries with unique IDs if a verified bank credit must be allocated across multiple claims. Never import both the original and its allocations.
 
+## Record a reversed refund
+
+When a bank takes back all or part of a linked credit, keep the original entry. Open **View → Add reversal** on the claim. The action is available while the claim has positive net credits, even if it is fully covered. Check the merchant and claim, enter a new ID, the actual reversal date and the positive amount taken back, then choose **Save entry**.
+
+Try it on a fresh copy of the example. Open **Meadow Store** (`R-102`), choose **Add reversal** and enter `V-1` for ₹100.25 on 20 July 2026. The two original credits total ₹1,249.50. Net credits fall to ₹1,149.25 and **₹100.25 becomes overdue**. The follow-up draft and review CSV show the reopened balance.
+
 ## Bring bank credits from StatementCheck
 
 Select the relevant records in [StatementCheck](https://github.com/Leoooo07/StatementCheck), review its flags and export the view. In RefundTally start a plan with a cutoff covering the entries. Choose **Import → StatementCheck · append credits**.

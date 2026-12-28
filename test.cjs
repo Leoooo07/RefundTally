@@ -121,19 +121,32 @@ test('overlap checks linked and unlinked credits, including repeats inside one f
   assert.equal(JSON.stringify([plan,batch]),before);
 });
 
-test('renumbered statement credit warns before append, cancel preserves the plan',async()=>{
+function page() {
   class Node {
-    value=''; style={}; files=[];
-    append() {} replaceChildren() {} setAttribute() {}
+    value=''; style={}; files=[]; children=[];
+    append(...items){this.children.push(...items);}
+    replaceChildren(...items){this.children=items;}
+    setAttribute(k,v){this[k]=v;}
     showModal(){this.open=true;}
     close(){this.open=false;this.onclose?.();}
+    reset(){}
   }
   const ids=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],new Node()]));
   const document={getElementById:id=>ids[id],querySelectorAll:()=>[],createElement:()=>new Node()};
-  let accept=true, message='';
+  const prompt={accept:true,message:''};
   const ctx=vm.createContext({document, Node, Option:Node, structuredClone,
-    confirm:text=>{message=text;return accept;}});
+    confirm:text=>{prompt.message=text;return prompt.accept;}});
   vm.runInContext(scripts.join('\n'),ctx);
+  const action=name=>ids.detailActions.children.find(b=>b.textContent===name);
+  function view(id) {
+    const buttons=ids.body.children.map(row=>row.children.at(-1).children[0]);
+    buttons.find(b=>b['aria-label']==='View '+id).onclick();
+  }
+  return {ids,ctx,prompt,view,action};
+}
+
+test('renumbered statement credit warns before append, cancel preserves the plan',async()=>{
+  const {ids,ctx,prompt}=page();
   ids.blank.onclick();
   ids.asOf.value='2026-07-20'; ids.asOf.onchange();
   async function append(record) {
@@ -143,18 +156,96 @@ test('renumbered statement credit warns before append, cancel preserves the plan
     await ids.load.onclick();
   }
   await append(7);
-  assert.doesNotMatch(message,/duplicate/);
+  assert.doesNotMatch(prompt.message,/duplicate/);
   assert.equal(vm.runInContext('data.pending',ctx),41000);
-  accept=false;
+  prompt.accept=false;
   await append(2);
-  assert.match(message,/Possible duplicate credits \(1\).*2026-06-06.*₹410.00/s);
+  assert.match(prompt.message,/Possible duplicate credits \(1\).*2026-06-06.*₹410.00/s);
   assert.equal(ids.importer.open,true);
   assert.equal(vm.runInContext('data.pending',ctx),41000);
-  accept=true;
+  prompt.accept=true;
   await ids.load.onclick();
   assert.equal(vm.runInContext('data.pending',ctx),82000);
   assert.equal(vm.runInContext('data.unlinked.length',ctx),2);
   await append(2);
   assert.match(ids.loadError.textContent,/unique ID/);
   assert.equal(vm.runInContext('data.pending',ctx),82000);
+});
+
+test('a covered claim can reopen without replacing its two original credits',()=>{
+  const {ids,ctx,view,action}=page();
+  view('R-102');
+  assert.equal(action('Add credit'),undefined);
+  assert.ok(action('Add reversal'));
+  action('Add reversal').onclick();
+  assert.equal(ids.f_type.value,'reversal');
+  assert.equal(ids.f_claim_id.value,'R-102');
+  assert.equal(ids.f_claim_id.required,true);
+  assert.equal(ids.f_merchant.value,'Meadow Store');
+  assert.equal(ids.f_amount.value,'');
+  assert.equal(ids.f_date.value,sample.asOf);
+  ids.f_id.value='V-1';
+  ids.f_amount.value='100.25';
+  ids.entry.onsubmit({preventDefault(){}});
+  assert.equal(ids.edit.open,false);
+  assert.equal(vm.runInContext('data.open',ctx),379025);
+  assert.equal(vm.runInContext('data.late',ctx),230025);
+  assert.equal(vm.runInContext('data.pending',ctx),348000);
+  assert.match(vm.runInContext('engine.report(model)',ctx),/1249.5,1149.25,100.25,0,"","Overdue","C-2 \| C-3 \| V-1"/);
+  view('R-102');
+  assert.match(ids.draft.value,/remaining ₹100\.25/);
+});
+
+test('a partial refund never defaults a reversal to the unpaid amount',()=>{
+  const {ids,view,action}=page();
+  view('R-101');
+  assert.ok(action('Add reversal'));
+  action('Add reversal').onclick();
+  assert.equal(ids.f_amount.value,'');
+  ids.edit.close();
+  view('R-101');
+  action('Add credit').onclick();
+  assert.equal(ids.f_amount.value,'2200.00');
+  ids.f_type.value='reversal';ids.f_type.onchange();
+  assert.equal(ids.f_amount.value,'');
+  assert.match(ids.entryHint.textContent,/taken back/);
+});
+
+test('future and excessive reversals keep the plan intact, full reversal removes the action',()=>{
+  const {ids,ctx,view,action}=page();
+  view('R-103');
+  assert.equal(action('Add reversal'),undefined);
+  ids.detail.close();
+  view('R-101');
+  assert.ok(action('Add reversal'));
+  action('Add reversal').onclick();
+  const before=vm.runInContext('JSON.stringify(model)',ctx);
+  ids.f_id.value='V-2';
+  for(const [date,amount,error] of [
+    ['2026-07-21','1',/after the review/],
+    ['2026-07-04','1',/reverses more/],
+    ['2026-07-20','3000.01',/reverses more/]
+  ]) {
+    ids.f_date.value=date;ids.f_amount.value=amount;
+    ids.entry.onsubmit({preventDefault(){}});
+    assert.match(ids.editError.textContent,error);
+    assert.equal(ids.edit.open,true);
+    assert.equal(vm.runInContext('JSON.stringify(model)',ctx),before);
+  }
+  ids.f_amount.value='3000';
+  ids.entry.onsubmit({preventDefault(){}});
+  assert.equal(ids.edit.open,false);
+  view('R-101');
+  assert.equal(action('Add reversal'),undefined);
+  assert.ok(action('Add credit'));
+});
+
+test('switching entry type preserves an amount typed by the user',()=>{
+  const {ids,view,action}=page();
+  view('R-101');
+  action('Add credit').onclick();
+  ids.f_amount.value='50.25';ids.f_amount.oninput();
+  ids.f_type.value='reversal';ids.f_type.onchange();
+  assert.equal(ids.f_amount.value,'50.25');
+  assert.equal(ids.f_claim_id.value,'R-101');
 });
