@@ -17,7 +17,7 @@ Compare two ₹640 credits against one claim. Check the reference before linking
 3. For the fictional Orbit Air example, assume you have checked that credit C-6 belongs to R-101. Choose **Verify link** and confirm. The remaining amount falls to **₹1,490**, and nothing is overdue.
 4. Open **View** for an unpaid claim to inspect the linked movements or save a follow-up draft. Nothing is sent automatically.
 
-Before matching a credit, use [StatementCheck](https://github.com/Leoooo07/StatementCheck) to check the bank file for balance gaps or repeated references. A repeated reference alone does not prove a duplicate refund. [Explore all five finance tools](https://github.com/Leoooo07).
+Before matching a credit, use [StatementCheck](https://github.com/Leoooo07/StatementCheck) to check the bank file for balance gaps or repeated references. A repeated reference alone does not prove a duplicate refund. [Explore all six tools](https://leoooo07.github.io/Leoooo07/) · [GitHub profile](https://github.com/Leoooo07).
 
 ## Track a return
 
