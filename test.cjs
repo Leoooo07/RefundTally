@@ -121,7 +121,7 @@ test('overlap checks linked and unlinked credits, including repeats inside one f
   assert.equal(JSON.stringify([plan,batch]),before);
 });
 
-function page() {
+function page(hash='') {
   class Node {
     value=''; style={}; files=[]; children=[];
     append(...items){this.children.push(...items);}
@@ -134,7 +134,7 @@ function page() {
   const ids=Object.fromEntries([...html.matchAll(/ id="(\w+)"/g)].map(m=>[m[1],new Node()]));
   const document={getElementById:id=>ids[id],querySelectorAll:()=>[],createElement:()=>new Node()};
   const prompt={accept:true,message:''};
-  const ctx=vm.createContext({document, Node, Option:Node, structuredClone,
+  const ctx=vm.createContext({location:{hash},document, Node, Option:Node, structuredClone,
     confirm:text=>{prompt.message=text;return prompt.accept;}});
   vm.runInContext(scripts.join('\n'),ctx);
   const action=name=>ids.detailActions.children.find(b=>b.textContent===name);
@@ -248,4 +248,34 @@ test('switching entry type preserves an amount typed by the user',()=>{
   ids.f_type.value='reversal';ids.f_type.onchange();
   assert.equal(ids.f_amount.value,'50.25');
   assert.equal(ids.f_claim_id.value,'R-101');
+});
+
+test('split demo shows both alternatives and preserves the outstanding balance',()=>{
+ const d=analyse(lib.splitExample()), before=JSON.stringify(d);
+ const p=lib.splitPairs(d.claims[0],d.unlinked);
+ assert.equal(p.count,2);
+ assert.equal(d.open,85000);
+ for(const [a,b] of p.examples){
+   assert.notEqual(a.id,b.id);
+   assert.equal(a.amount+b.amount,85000);
+ }
+ assert.equal(JSON.stringify(d),before);
+});
+test('pairing excludes old, linked, reversed and different-merchant entries',()=>{
+ const d=analyse(lib.splitExample()), a=d.unlinked[0], b=d.unlinked[1];
+ const invalid=[{...b,date:d.claims[0].date-1},{...b,link:'R-104'},{...b,type:'reversal'},{...b,merchant:'Other'}];
+ assert.equal(lib.splitPairs(d.claims[0],[a,...invalid]).count,0);
+});
+test('equal amounts require distinct credits and large sets keep five examples',()=>{
+ const d=analyse(lib.splitExample()), half={...d.unlinked[0],amount:42500};
+ assert.equal(lib.splitPairs(d.claims[0],[half]).count,0);
+ const p=lib.splitPairs(d.claims[0],Array.from({length:10},(_,i)=>({...half,id:String(i)})));
+ assert.equal(p.count,45); assert.equal(p.examples.length,5);
+});
+
+test('split demo deep link opens the review without clearing the claim',()=>{
+ const {ids,ctx}=page('#split-demo');
+ assert.equal(ids.detail.open,true);
+ assert.match(ids.splits.children[0].textContent,/2 possible pairs/);
+ assert.equal(vm.runInContext('data.open',ctx),85000);
 });

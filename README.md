@@ -10,6 +10,12 @@ Compare two ₹640 credits against one claim. Check the reference before linking
 
 [**Download RefundTally.html**](https://github.com/Leoooo07/RefundTally/releases/latest/download/RefundTally.html) · [Release notes](https://github.com/Leoooo07/RefundTally/releases/latest) · [Source ZIP](https://github.com/Leoooo07/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml)
 
+## Two ways to refund ₹850
+
+[Open the split-credit investigation](https://leoooo07.github.io/RefundTally/RefundTally.html#split-demo). Clay Studio has four unlinked credits. Both ₹250.25 + ₹599.75 and ₹400 + ₹450 cover the same ₹850 claim. Which references belong together?
+
+Open any outstanding claim to check pairs from the same merchant on or after the claim date. The tool counts all two-credit combinations in integer paise and displays up to five. Pairs can overlap. Nothing is linked automatically, and three-way splits require manual review. Use the live page or main branch for this feature.
+
 ## Try the example
 
 1. Open the downloaded HTML file in a desktop browser. The July example has **₹3,690** outstanding, including **₹2,200** past due. The ₹3,480 of unlinked credits is separate.

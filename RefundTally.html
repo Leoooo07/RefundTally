@@ -76,6 +76,8 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 @media(max-width:600px){.stats{grid-template-columns:1fr 1fr}.stat:first-child{grid-column:1/-1}.panel,article,dialog{padding:13px}.scroll{margin-inline:-13px}.settings .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.bar{gap:6px}.bar .tools{gap:6px}.tools{gap:7px}.bar button{font-size:12px;padding:7px 9px}main{padding-top:17px}.stat b{font-size:22px}.stat:first-child b{font-size:29px}.logo{font-size:19px}.logo svg{width:32px;height:32px}.key{gap:9px}#chart{height:183px}h2{font-size:17px}td,th{padding:10px}.stats,.panel,.cols{margin-top:12px}.bar .sub{display:none}}
 #facts small,#dayInfo small{display:block}.stack button+button{margin-left:6px}#name{overflow-wrap:anywhere}#facts{overflow-wrap:anywhere}
 .strip{flex-wrap:wrap;overflow:visible;gap:7px}.strip button{flex:none}.stack b,dialog b,.panel p{overflow-wrap:anywhere}.stats small{display:block}
+#splits:not(:empty){background:var(--pale);padding:14px;border-radius:12px;overflow-wrap:anywhere}
+#splits p{margin:6px 0}#splits div{border-top:1px solid var(--teal);padding:9px 0;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body class="refund">
@@ -134,6 +136,7 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <div class="gap"><button class="primary" id="load">Import and replace</button></div></dialog>
 <dialog id="detail" aria-labelledby="name"><div class="row"><h2 id="name"></h2><button data-close>Close</button></div>
 <div id="facts" class="gap"></div><div id="linked"></div>
+<div id="splits" class="gap" aria-live="polite"></div>
 <div class="tools gap" id="detailActions"></div>
 <div id="follow" class="gap"><label>Follow-up draft · review before sharing<textarea id="draft" rows="6" readonly></textarea></label>
 <button id="saveNote" class="gap">Save text ↓</button></div></dialog>
@@ -380,7 +383,31 @@ const engine = (() => {
     }
     return repeats;
   }
-  return {fromStatement,possibleRepeats,sample,analyse,report,fields,importCSV,encodeCSV,iso,when};
+  // Each incoming credit is paired only with earlier candidates. Count every
+  // combination, but cap the visible evidence even for many equal credits.
+  function splitPairs(c,unlinked) {
+    const seen=new Map(), examples=[];
+    let count=0;
+    for(const r of unlinked) {
+      if(r.type!=='credit'||r.link||r.date<c.date||r.amount>=c.left||
+         normal(r.merchant)!==normal(c.merchant)) continue;
+      const matches=seen.get(c.left-r.amount);
+      if(matches) {
+        count+=matches.length;
+        for(let j=0;j<matches.length&&examples.length<5;j++)examples.push([matches[j],r]);
+      }
+      if(!seen.has(r.amount))seen.set(r.amount,[]);
+      seen.get(r.amount).push(r);
+    }
+    return {count,examples};
+  }
+  function splitExample(){
+    const amounts=['250.25','599.75','400','450'];
+    return {asOf:sample.asOf,entries:[{...sample.entries[3]},...amounts.map((amount,i)=>({
+      type:'credit',id:'BANK-'+(i+1),merchant:'Clay Studio',date:'2026-07-'+(19+i%2),amount,due:'',claim_id:''
+    }))]};
+  }
+  return {splitPairs,splitExample,fromStatement,possibleRepeats,sample,analyse,report,fields,importCSV,encodeCSV,iso,when};
 })();
 </script>
 <script>
@@ -588,6 +615,20 @@ $('saveNote').onclick=()=>save('follow-up.txt',$('draft').value,'text/plain;char
 $('search').oninput=()=>{page=0;list();};
 function show(c) {
   note('name',c.merchant);
+  const panel=$('splits');
+  panel.replaceChildren();
+  if(c.left){
+    const {count,examples}=engine.splitPairs(c,data.unlinked);
+    panel.append(el('b','Split-credit check · '+count+' possible '+(count===1?'pair':'pairs')),
+      el('p','Two unlinked credits from this merchant on or after the claim date must total '+money(c.left)+'.'));
+    for(const [a,b] of examples){
+      const box=el('div');
+      for(const r of [a,b])box.append(el('p',r.id+' · '+pretty(r.date)+' · '+money(r.amount)));
+      panel.append(box);
+    }
+    if(count>5) panel.append(el('p','Showing the first five pairs.'));
+    if(count) panel.append(el('p','Pairs can overlap or belong to other claims. Verify both bank references before linking. No balances changed.'));
+  }
   $('facts').replaceChildren(pair(c.id+' · '+c.state,pretty(c.date)+' to '+pretty(c.due)),
     el('p','Expected '+money(c.amount)+' · Linked net '+money(c.paid)),
     el('b',c.extra?'Excess '+money(c.extra):'Remaining '+money(c.left),c.late?'warn':'good'));
@@ -662,5 +703,8 @@ function render(){
   list();credits();
 }
 
-commit(structuredClone(engine.sample),'Example data');
+if(typeof location!=='undefined' && location.hash==='#split-demo'){
+  commit(engine.splitExample(),'Example data');
+  show(data.claims[0]);
+}else commit(structuredClone(engine.sample),'Example data');
 </script></body></html>
