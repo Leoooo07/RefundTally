@@ -117,8 +117,26 @@ test('overlap checks linked and unlinked credits, including repeats inside one f
   const batch=[incoming,{...base,amount:'410.01'},{...base,date:'2026-06-07'},
     {...base,merchant:'Other'},...['5','6','7','9','9'].map(amount=>({...base,amount}))];
   const before=JSON.stringify([plan,batch]);
-  assert.deepEqual(Array.from(lib.possibleRepeats(plan,batch),r=>r.paise),[41000,700,900]);
+  assert.deepEqual(Array.from(lib.possibleRepeats(plan,batch).filter(r=>!r.renamed),r=>r.paise),[41000,700,900]);
   assert.equal(JSON.stringify([plan,batch]),before);
+});
+
+test('a renamed credit is weaker evidence, only against credits already in the plan',()=>{
+  const base={type:'credit',merchant:'Refund',date:'2026-06-06',amount:'410.00',claim_id:''};
+  const plan={entries:[base,{...base,merchant:'REFUND  '},{...base,merchant:'Maple Refund'},
+    {...base,type:'claim',amount:'5'},{...base,type:'reversal',amount:'6'}]};
+  const found=batch=>JSON.parse(JSON.stringify(lib.possibleRepeats(plan,batch)));
+  const renamed={...base,date:'06/06/2026',amount:'410',merchant:'UPI REV MAPLE STORE'};
+  assert.deepEqual(found([renamed]),[{date:'2026-06-06',paise:41000,merchant:'UPI REV MAPLE STORE',
+    renamed:true,earlier:['Refund','Maple Refund']}]);
+  // An exact match is reported once, as the stronger case.
+  assert.deepEqual(found([base]).map(r=>r.renamed),[false]);
+  // A second copy inside the same file becomes an exact repeat.
+  assert.deepEqual(found([renamed,renamed]).map(r=>r.renamed),[true,false]);
+  for(const change of [{amount:'410.01'},{date:'2026-06-07'},{amount:'5'},{amount:'6'}])
+    assert.deepEqual(found([{...renamed,...change}]),[]);
+  // Two shops refunding the same amount in one statement are two bank rows.
+  assert.deepEqual(found([{...base,amount:'99',merchant:'A'},{...base,amount:'99',merchant:'B'}]),[]);
 });
 
 function page(hash='') {
@@ -170,6 +188,32 @@ test('renumbered statement credit warns before append, cancel preserves the plan
   await append(2);
   assert.match(ids.loadError.textContent,/unique ID/);
   assert.equal(vm.runInContext('data.pending',ctx),82000);
+});
+
+test('a credit renamed between two exports warns with both names, cancel preserves the plan',async()=>{
+  const {ids,ctx,prompt}=page();
+  ids.blank.onclick();
+  ids.asOf.value='2026-07-20'; ids.asOf.onchange();
+  async function append(rows) {
+    ids.upload.onclick();
+    ids.format.value='append';ids.format.onchange();
+    ids.source.value='record,date,description,debit,credit\n'+rows.join('\n');
+    await ids.load.onclick();
+  }
+  await append(['7,2026-06-06,Refund,0,410']);
+  prompt.accept=false;
+  await append(['2,2026-06-06,UPI REV MAPLE STORE,0,410','3,2026-06-08,Interest,0,12']);
+  assert.match(prompt.message,/different name \(1\).*2026-06-06 · ₹410\.00 · UPI REV MAPLE STORE \/ earlier Refund\n/s);
+  assert.doesNotMatch(prompt.message,/Possible duplicate credits/);
+  assert.match(prompt.message,/Append 2 unlinked credits/);
+  assert.equal(ids.importer.open,true);
+  assert.equal(vm.runInContext('data.pending',ctx),41000);
+  prompt.accept=true;
+  await ids.load.onclick();
+  assert.equal(vm.runInContext('data.pending',ctx),83200);
+  // Both kinds of evidence stay separate in one message.
+  await append(['8,2026-06-06,refund,0,410','9,2026-06-06,Another name,0,410']);
+  assert.match(prompt.message,/duplicate credits \(1\).*different name \(1\).*Another name \/ earlier Refund \+1/s);
 });
 
 test('a covered claim can reopen without replacing its two original credits',()=>{

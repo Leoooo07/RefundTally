@@ -372,13 +372,25 @@ const engine = (() => {
   }
   // Source record numbers can change between overlapping statement exports.
   // Similar credits merit review, even when the earlier one is already linked.
+  // Exports can also describe the same credit differently, so a credit already in
+  // the plan with the same date and amount but another name is weaker evidence.
+  // Different names inside one file are separate bank rows and are not reported.
   function possibleRepeats(plan, incoming) {
-    const fingerprint = r => JSON.stringify([when(r.date), value(r.amount), normal(r.merchant)]);
-    const seen = new Set(plan.entries.filter(r=>r.type==='credit').map(fingerprint));
+    const place = r => JSON.stringify([when(r.date), value(r.amount)]);
+    const same = r => JSON.stringify([place(r), normal(r.merchant)]);
+    const earlier = plan.entries.filter(r=>r.type==='credit');
+    const seen = new Set(earlier.map(same)), names = new Map();
+    for (const r of earlier) {
+      const k = place(r);
+      if (!names.has(k)) names.set(k, new Map());
+      if (!names.get(k).has(normal(r.merchant))) names.get(k).set(normal(r.merchant), clean(r.merchant));
+    }
     const repeats = [];
     for (const credit of incoming) {
-      const k = fingerprint(credit);
-      if (seen.has(k)) repeats.push({date:iso(when(credit.date)), paise:value(credit.amount)});
+      const k = same(credit), others = names.get(place(credit));
+      const item = {date:iso(when(credit.date)), paise:value(credit.amount), merchant:clean(credit.merchant)};
+      if (seen.has(k)) repeats.push({...item, renamed:false, earlier:[]});
+      else if (others) repeats.push({...item, renamed:true, earlier:[...others.values()]});
       seen.add(k);
     }
     return repeats;
@@ -538,11 +550,15 @@ $('load').onclick=async()=>{
       const nextPlan={...model,entries:model.entries.concat(add)};
       engine.analyse(nextPlan);
       const repeats=engine.possibleRepeats(model,add);
-      const warning=repeats.length
-        ? 'Possible duplicate credits ('+repeats.length+'). The date, amount and merchant match an earlier credit in this plan or file.\n'+
-          repeats.slice(0,3).map(r=>r.date+' · '+money(r.paise)).join('\n')+
-          (repeats.length>3?'\n…':'')+'\nCancel to check the source. Continue only if these are separate payments.\n\n'
-        : 'Check for overlapping imports before continuing.\n\n';
+      const same=repeats.filter(r=>!r.renamed), renamed=repeats.filter(r=>r.renamed);
+      const list=(items,line)=>items.slice(0,3).map(line).join('\n')+(items.length>3?'\n…':'')+'\n';
+      const warning=
+        (same.length?'Possible duplicate credits ('+same.length+'). The date, amount and merchant match an earlier credit in this plan or file.\n'+
+          list(same,r=>r.date+' · '+money(r.paise)):'')+
+        (renamed.length?(same.length?'\n':'')+'Same date and amount, different name ('+renamed.length+'). One bank credit can carry another description in a second export.\n'+
+          list(renamed,r=>r.date+' · '+money(r.paise)+' · '+r.merchant+' / earlier '+r.earlier[0]+(r.earlier.length>1?' +'+(r.earlier.length-1):'')):'')+
+        (repeats.length?'Cancel to compare the bank references. Continue only if these are separate payments.\n\n'
+          :'Check for overlapping imports before continuing.\n\n');
       if (confirm(warning+'Append '+add.length+' unlinked credits to this plan?')){
         commit(nextPlan,'My data');$('importer').close();
       }
