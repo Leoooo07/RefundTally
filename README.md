@@ -14,7 +14,7 @@ Compare two ₹640 credits against one claim. Check the reference before linking
 
 [Open the split-credit investigation](https://hemantlabs.github.io/RefundTally/RefundTally.html#split-demo). Clay Studio has four unlinked credits. Both ₹250.25 + ₹599.75 and ₹400 + ₹450 cover the same ₹850 claim. Which references belong together?
 
-Open any outstanding claim to check pairs from the same merchant on or after the claim date. The tool counts all two-credit combinations in integer paise and displays up to five. Pairs can overlap. Nothing is linked automatically, and three-way splits require manual review. Use the live page or main branch for this feature.
+Open any outstanding claim to check pairs from the same merchant on or after the claim date. The tool counts all two-credit combinations in integer paise and displays up to five. Pairs can overlap. Nothing is linked automatically, and three-way splits require manual review.
 
 ## Try the example
 
@@ -54,7 +54,14 @@ Select the relevant records in [StatementCheck](https://github.com/hemantlabs/St
 
 Only positive credits enter the review queue. A credit could be unrelated to a refund. The description becomes the merchant name, which you can edit after verification. The generated ID uses date and source record number. Reimporting identical IDs fails.
 
-**Check overlapping statements.** The same ₹410 credit might be record 7 in a monthly file and record 2 in a weekly file. RefundTally warns before appending when the date, amount and merchant match a credit already in your plan or earlier in the import. Cancel to check the source, or continue if the credits are distinct. Nothing is removed or linked automatically. A changed description can hide an overlap, so always check the statement.
+**Check overlapping statements.** The same ₹410 credit might be record 7 in a monthly file and record 2 in a weekly file. Before appending, RefundTally separates two kinds of evidence.
+
+| Warning | What matched | Example |
+| --- | --- | --- |
+| Possible duplicate | Date, amount and merchant, against your plan or earlier in the file | `Refund` twice on 6 June for ₹410 |
+| Same date and amount, different name | Date and amount only, against credits already in your plan | `UPI REV MAPLE STORE`, earlier `Refund` |
+
+Cancel to compare the bank references, or continue if the credits are distinct. Nothing is removed or linked automatically. Different names inside one file are treated as separate bank rows. References are not stored in the plan, and a bank that changes the date between exports can still hide an overlap.
 
 ## Files and privacy
 
