@@ -1,6 +1,6 @@
 # RefundTally
 
-[**Try the live example**](https://leoooo07.github.io/RefundTally/RefundTally.html) · [Test results](https://github.com/Leoooo07/RefundTally/actions/workflows/check.yml)
+[**Try the live example**](https://hemantlabs.github.io/RefundTally/RefundTally.html) · [Test results](https://github.com/hemantlabs/RefundTally/actions/workflows/check.yml)
 
 Compare two ₹640 credits against one claim. Check the reference before linking either.
 
@@ -8,11 +8,11 @@ Compare two ₹640 credits against one claim. Check the reference before linking
 
 **Did a promised refund actually reach your account?** Compare expected refunds with linked credits, track partial returns and reversals, and prepare a follow-up note for the amount still missing.
 
-[**Download RefundTally.html**](https://github.com/Leoooo07/RefundTally/releases/latest/download/RefundTally.html) · [Release notes](https://github.com/Leoooo07/RefundTally/releases/latest) · [Source ZIP](https://github.com/Leoooo07/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml)
+[**Download RefundTally.html**](https://github.com/hemantlabs/RefundTally/releases/latest/download/RefundTally.html) · [Release notes](https://github.com/hemantlabs/RefundTally/releases/latest) · [Source ZIP](https://github.com/hemantlabs/RefundTally/archive/refs/heads/main.zip) · [Give feedback](https://github.com/hemantlabs/RefundTally/issues/new?template=feedback.yml)
 
 ## Two ways to refund ₹850
 
-[Open the split-credit investigation](https://leoooo07.github.io/RefundTally/RefundTally.html#split-demo). Clay Studio has four unlinked credits. Both ₹250.25 + ₹599.75 and ₹400 + ₹450 cover the same ₹850 claim. Which references belong together?
+[Open the split-credit investigation](https://hemantlabs.github.io/RefundTally/RefundTally.html#split-demo). Clay Studio has four unlinked credits. Both ₹250.25 + ₹599.75 and ₹400 + ₹450 cover the same ₹850 claim. Which references belong together?
 
 Open any outstanding claim to check pairs from the same merchant on or after the claim date. The tool counts all two-credit combinations in integer paise and displays up to five. Pairs can overlap. Nothing is linked automatically, and three-way splits require manual review. Use the live page or main branch for this feature.
 
@@ -23,7 +23,7 @@ Open any outstanding claim to check pairs from the same merchant on or after the
 3. For the fictional Orbit Air example, assume you have checked that credit C-6 belongs to R-101. Choose **Verify link** and confirm. The remaining amount falls to **₹1,490**, and nothing is overdue.
 4. Open **View** for an unpaid claim to inspect the linked movements or save a follow-up draft. Nothing is sent automatically.
 
-Before matching a credit, use [StatementCheck](https://github.com/Leoooo07/StatementCheck) to check the bank file for balance gaps or repeated references. A repeated reference alone does not prove a duplicate refund. [Explore all six tools](https://leoooo07.github.io/Leoooo07/) · [GitHub profile](https://github.com/Leoooo07).
+Before matching a credit, use [StatementCheck](https://github.com/hemantlabs/StatementCheck) to check the bank file for balance gaps or repeated references. A repeated reference alone does not prove a duplicate refund. [Explore all six tools](https://hemantlabs.github.io/hemantlabs/) · [GitHub profile](https://github.com/hemantlabs).
 
 ## Track a return
 
@@ -50,7 +50,7 @@ Try it on a fresh copy of the example. Open **Meadow Store** (`R-102`), choose *
 
 ## Bring bank credits from StatementCheck
 
-Select the relevant records in [StatementCheck](https://github.com/Leoooo07/StatementCheck), review its flags and export the view. In RefundTally start a plan with a cutoff covering the entries. Choose **Import → StatementCheck · append credits**.
+Select the relevant records in [StatementCheck](https://github.com/hemantlabs/StatementCheck), review its flags and export the view. In RefundTally start a plan with a cutoff covering the entries. Choose **Import → StatementCheck · append credits**.
 
 Only positive credits enter the review queue. A credit could be unrelated to a refund. The description becomes the merchant name, which you can edit after verification. The generated ID uses date and source record number. Reimporting identical IDs fails.
 
@@ -66,4 +66,4 @@ Use a UTF-8 comma-separated file with headers, up to 5 MB and 2,000 total entrie
 
 Run `node --test test.cjs` with Node.js 24 or newer in the extracted folder. There are no packages to install. [Contribution guide](./CONTRIBUTING.md) · [MIT license](./LICENSE)
 
-The CSV, INR and calendar helpers are adapted from [StatementCheck](https://github.com/Leoooo07/StatementCheck). Development and testing included AI assistance. All examples are fictional.
+The CSV, INR and calendar helpers are adapted from [StatementCheck](https://github.com/hemantlabs/StatementCheck). Development and testing included AI assistance. All examples are fictional.

@@ -142,7 +142,7 @@ footer{font-size:12px;color:var(--dim);margin-top:18px}
 <button id="saveNote" class="gap">Save text ↓</button></div></dialog>
 <script id="engine">
 'use strict';
-// Adapted CSV and INR helpers from Leoooo07/StatementCheck (MIT).
+// Adapted CSV and INR helpers from hemantlabs/StatementCheck (MIT).
 const engine = (() => {
   const normal = value => value.normalize('NFC').trim().replace(/\s+/gu, ' ').toLowerCase();
   function fail(message) { throw new Error(message); }

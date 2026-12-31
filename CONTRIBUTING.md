@@ -4,7 +4,7 @@ Try the built-in case before submitting a change. Two ₹640 credits compete for
 
 ## Report a result
 
-Use the [feedback form](https://github.com/Leoooo07/RefundTally/issues/new?template=feedback.yml) and include the smallest fictional example, your settings, the expected result and what you saw. Issues, comments, commits and pull requests are public. Never share real records, plan files, credentials, private file paths or account screenshots.
+Use the [feedback form](https://github.com/hemantlabs/RefundTally/issues/new?template=feedback.yml) and include the smallest fictional example, your settings, the expected result and what you saw. Issues, comments, commits and pull requests are public. Never share real records, plan files, credentials, private file paths or account screenshots.
 
 ## Test a change
 
